@@ -9,7 +9,9 @@ const allowedEvents = [
     "product_view",
     "heartbeat",
     "page_duration",
-    "product_duration"
+    "product_duration",
+    "button_click",
+    "scroll_depth"
 ];
 
 // Проверка формата UUID
@@ -131,6 +133,31 @@ router.post("/api/v1/analytics/event", async (req, res) => {
         ) {
             return res.status(400).json({
                 message: "Invalid duration_ms"
+            });
+        }
+    }
+    if (event_type === "button_click") {
+
+        const buttonId = event_data.button_id;
+
+        if (
+            typeof buttonId !== "string" ||
+            buttonId.trim().length === 0 ||
+            buttonId.length > 100
+        ) {
+            return res.status(400).json({
+                message: "Invalid button_id"
+            });
+        }
+    }
+    if (event_type === "scroll_depth") {
+
+        const depth = event_data.depth_percent;
+
+        if (![25, 50, 75, 100].includes(depth)) {
+
+            return res.status(400).json({
+                message: "Invalid depth_percent"
             });
         }
     }
@@ -307,6 +334,104 @@ router.get("/api/v1/analytics/online", async (req, res) => {
             message: "Analytics database error",
             details: error.message,
             code: error.code
+        });
+    }
+});
+
+router.get("/api/v1/analytics/summary", async (req, res) => {
+
+    try {
+
+        const result = await db.query(`
+
+            SELECT
+
+                (
+                    SELECT COUNT(*)::INTEGER
+                    FROM analytics.visitors
+                ) AS total_visitors,
+
+                (
+                    SELECT COUNT(*)::INTEGER
+                    FROM analytics.sessions
+                ) AS total_sessions,
+
+                (
+                    SELECT COUNT(*)::INTEGER
+                    FROM analytics.events
+                    WHERE event_type = 'page_view'
+                ) AS total_page_views,
+
+                (
+                    SELECT COUNT(*)::INTEGER
+                    FROM analytics.events
+                    WHERE event_type = 'product_view'
+                ) AS total_product_views,
+
+                (
+                    SELECT COUNT(*)::INTEGER
+                    FROM analytics.events
+                    WHERE event_type = 'button_click'
+                ) AS total_button_clicks,
+
+                (
+                    SELECT COUNT(DISTINCT visitor_id)::INTEGER
+                    FROM analytics.sessions
+                    WHERE last_activity >=
+                        NOW() - INTERVAL '90 seconds'
+                ) AS online_visitors,
+
+                (
+                    SELECT COALESCE(
+                        ROUND(
+                            AVG(
+                                EXTRACT(
+                                    EPOCH FROM
+                                    (last_activity - started_at)
+                                )
+                            )
+                        ),
+                        0
+                    )::INTEGER
+                    FROM analytics.sessions
+                ) AS avg_session_duration,
+
+                (
+                    SELECT COALESCE(
+                        ROUND(
+                            AVG(
+                                (event_data->>'duration_ms')::NUMERIC
+                            ) / 1000
+                        ),
+                        0
+                    )::INTEGER
+                    FROM analytics.events
+                    WHERE event_type = 'page_duration'
+                ) AS avg_page_duration,
+
+                (
+                    SELECT COALESCE(
+                        ROUND(
+                            AVG(
+                                (event_data->>'duration_ms')::NUMERIC
+                            ) / 1000
+                        ),
+                        0
+                    )::INTEGER
+                    FROM analytics.events
+                    WHERE event_type = 'product_duration'
+                ) AS avg_product_duration
+
+        `);
+
+        return res.status(200).json(result.rows[0]);
+
+    } catch (error) {
+
+        console.error("Analytics summary error:", error);
+
+        return res.status(500).json({
+            message: "Analytics database error"
         });
     }
 });
