@@ -20,6 +20,26 @@ const isUUID = (value) => {
         /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 };
 
+const adminAuthMiddleware = require(
+    "../middleware/admin-auth.middleware"
+);
+
+router.use("/api/v1/analytics", (req, res, next) => {
+
+    if (
+        req.method === "GET" ||
+        req.method === "HEAD"
+    ) {
+        return adminAuthMiddleware(
+            req,
+            res,
+            next
+        );
+    }
+
+    return next();
+});
+
 // Регистрация пользовательской активности
 router.post("/api/v1/analytics/event", async (req, res) => {
 

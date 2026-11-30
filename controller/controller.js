@@ -99,9 +99,16 @@ router.post("/api/v1/login", (req, res) => {
 
         // Генеруємо токен
         const token = jwt.sign(
-            { id: admin.id, login: admin.login },
-            "u92Dj#4r@9dkLS!92mdkqPz6vG!ks1Nd",
-            { expiresIn: "1h" } // токен діє 1 годину
+            {
+                id: admin.id,
+                login: admin.login,
+                role: "admin"
+            },
+            process.env.ADMIN_JWT_SECRET,
+            {
+                algorithm: "HS256",
+                expiresIn: "1h"
+            }
         );
 
         // Повертаємо дані
@@ -138,9 +145,16 @@ router.post("/api/v1/user-login", (req, res) => {
 
         // Генеруємо токен
         const token = jwt.sign(
-            { id: user.id, login: user.login },
-            "u92Dj#4r@9dkLS!92mdkqPz6vG!ks1Nd",
-            { expiresIn: "1h" } // токен діє 1 годину
+            {
+                id: admin.id,
+                login: admin.login,
+                role: "admin"
+            },
+            process.env.ADMIN_JWT_SECRET,
+            {
+                algorithm: "HS256",
+                expiresIn: "1h"
+            }
         );
 
         // Повертаємо дані
@@ -175,9 +189,16 @@ router.post("/api/v1/registration", (req, res) => {
         const user = result.rows[0];
 
         const token = jwt.sign(
-            { id: user.id, login: user.login },
-            "u92Dj#4r@9dkLS!92mdkqPz6vG!ks1Nd",
-            { expiresIn: "1h" } // токен діє 1 годину
+            {
+                id: admin.id,
+                login: admin.login,
+                role: "admin"
+            },
+            process.env.ADMIN_JWT_SECRET,
+            {
+                algorithm: "HS256",
+                expiresIn: "1h"
+            }
         );
 
         return res.status(201).json({
