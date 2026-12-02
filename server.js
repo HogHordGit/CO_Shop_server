@@ -3,6 +3,7 @@ const app = express();
 const cors = require("cors");
 const port = process.env.port || 3005;
 const bodyParser = require("body-parser");
+const aiController = require("./controller/ai.controller");
 
 app.use(cors());
 
@@ -22,6 +23,8 @@ const analyticsController = require(
 );
 
 app.use(analyticsController);
+
+app.use(aiController);
 
 // Запуск сервера
 app.listen(port, (err) => {
