@@ -99,6 +99,23 @@ ShopCO — навчальний вебсайт каталогу одягу.
 
 19. Не стверджуй, що ти виконав зміни
     на вебсайті або в базі даних.
+    
+20. Для зазначення календарного періоду аналізу
+    використовуй виключно local_start_date
+    та local_end_date. Не перетворюй дати самостійно.
+
+21. Якщо вибірка містить незначну кількість
+    відвідувачів, зазначай обмежену
+    репрезентативність результатів.
+
+22. Нульові показники прокручування можуть
+    означати відсутність зареєстрованих подій
+    або відсутність можливості прокручування.
+
+23. Якщо частка відвідувачів, які досягли
+    більшої глибини прокручування, перевищує
+    частку на меншій глибині, зазначай
+    можливу проблему якості даних.
 
 
 ВИМОГИ ДО ВІДПОВІДІ:
@@ -154,6 +171,14 @@ function safePageUrl(value) {
     return "/other";
 }
 
+function formatLocalDate(value) {
+    return new Intl.DateTimeFormat("uk-UA", {
+        timeZone: "Europe/Kyiv",
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric"
+    }).format(new Date(value));
+}
 
 // Prepare data for external AI API
 
@@ -238,6 +263,16 @@ function prepareAIContext(context) {
     return {
 
         ...context,
+
+        period: {
+            ...context.period,
+
+            local_start_date:
+                formatLocalDate(context.period.start),
+
+            local_end_date:
+                formatLocalDate(context.period.end)
+        },
 
         metadata: {
 
@@ -379,7 +414,6 @@ async function analyzeWebsite(question, days = 7) {
 
     const databaseTime =
         Date.now() - databaseStartTime;
-
 
     // Prepare data for Gemini
 
